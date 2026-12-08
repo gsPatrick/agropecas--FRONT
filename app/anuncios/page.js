@@ -22,6 +22,7 @@ import Icon from '@/components/Icon/Icon';
 import Esqueleto from '@/components/Esqueleto/Esqueleto';
 import { CATEGORIAS } from '@/lib/anuncios';
 import { listarAnuncios, listarCategorias } from '@/lib/dados/anuncios';
+import { rotaPublicar, useSessao } from '@/lib/sessao';
 import styles from './page.module.css';
 
 /* o esqueleto repete a anatomia do AdCard — foto 4/3, título em duas linhas,
@@ -50,6 +51,7 @@ function EsqueletoCard() {
 }
 
 export default function AnunciosPage() {
+  const { autenticado } = useSessao();
   const router = useRouter();
   const [categoria, setCategoria] = useState('todas');
   const [local, setLocal] = useState(null);
@@ -197,7 +199,7 @@ export default function AnunciosPage() {
             ) : itens.length === 0 ? (
               <p className={styles.empty}>
                 Nenhum anúncio nesta categoria ainda. Que tal{' '}
-                <Link href="/entrar" className={styles.helperLink}>
+                <Link href={rotaPublicar(autenticado)} className={styles.helperLink}>
                   publicar o seu
                 </Link>
                 ?
@@ -242,7 +244,7 @@ export default function AnunciosPage() {
               </p>
             </div>
 
-            <Button as={Link} href="/entrar" variant="onDark" size="lg" iconRight="arrow-right">
+            <Button as={Link} href={rotaPublicar(autenticado)} variant="onDark" size="lg" iconRight="arrow-right">
               Publicar anúncio
             </Button>
           </div>

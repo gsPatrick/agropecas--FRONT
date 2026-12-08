@@ -38,7 +38,7 @@ export default function PainelShell({ children }) {
   useEffect(() => {
     if (carregando) return;
     if (!autenticado) {
-      router.replace('/entrar');
+      router.replace(`/entrar?retorno=${encodeURIComponent(caminho)}`);
       return;
     }
 
@@ -47,7 +47,7 @@ export default function PainelShell({ children }) {
        link antigo ou digitado à mão manda para a conta, não para uma tela
        cheia de botão que a API vai recusar */
     if (tipoPerfil === 'cliente') router.replace(rotaDaConta(tipoPerfil));
-  }, [carregando, autenticado, tipoPerfil, router]);
+  }, [carregando, autenticado, tipoPerfil, caminho, router]);
 
   /* gatilho do assistente de primeiro acesso — só para quem vende (produtor,
      loja, prestador; `cliente` já foi mandado para `/conta` acima, e não tem

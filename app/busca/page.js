@@ -26,6 +26,7 @@ import Icon from '@/components/Icon/Icon';
 import Esqueleto from '@/components/Esqueleto/Esqueleto';
 import { CATEGORIAS as CATEGORIAS_PADRAO } from '@/lib/anuncios';
 import { buscarAnuncios, listarCategoriasFiltro } from '@/lib/dados/busca';
+import { rotaPublicar, useSessao } from '@/lib/sessao';
 import styles from './page.module.css';
 
 const TIPOS = [
@@ -63,6 +64,7 @@ function mascaraCep(valor) {
 }
 
 function Resultados() {
+  const { autenticado } = useSessao();
   const router = useRouter();
   const params = useSearchParams();
 
@@ -562,7 +564,7 @@ function Resultados() {
                 Tente outro termo, remova um filtro ou publique o que você procura para
                 que alguém encontre você.
               </p>
-              <Button as={Link} href="/entrar" variant="outline">
+              <Button as={Link} href={rotaPublicar(autenticado)} variant="outline">
                 Publicar anúncio
               </Button>
             </div>

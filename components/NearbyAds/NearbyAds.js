@@ -15,6 +15,7 @@ import Button from '@/components/Button/Button';
 import Icon from '@/components/Icon/Icon';
 import Esqueleto from '@/components/Esqueleto/Esqueleto';
 import { buscarAnunciosDaVitrine } from '@/lib/dados/home';
+import { rotaPublicar, useSessao } from '@/lib/sessao';
 import styles from './NearbyAds.module.css';
 
 /* quantos fantasmas enquanto carrega: o suficiente para o trilho já nascer
@@ -29,6 +30,7 @@ function normalizar(valor) {
 }
 
 export default function NearbyAds() {
+  const { autenticado } = useSessao();
   const router = useRouter();
   const [local, setLocal] = useState(null);
   const [anuncios, setAnuncios] = useState(null);
@@ -102,7 +104,7 @@ export default function NearbyAds() {
             <p className={styles.vazioTexto}>
               Seja a primeira loja, produtor ou prestador a anunciar na sua região.
             </p>
-            <Button as={Link} href="/entrar" iconRight="arrow-right">
+            <Button as={Link} href={rotaPublicar(autenticado)} iconRight="arrow-right">
               Anunciar gratuitamente
             </Button>
           </div>

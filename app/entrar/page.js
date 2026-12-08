@@ -16,7 +16,8 @@
  * movem e a leitura ficaria instável.
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import AuthLayout from '@/components/AuthLayout/AuthLayout';
 import AuthGate from '@/components/AuthGate/AuthGate';
 import AuthSuccess from '@/components/AuthSuccess/AuthSuccess';
@@ -28,7 +29,7 @@ import {
   ConfirmEmailForm,
 } from '@/components/AuthForms/AuthForms';
 import SignupWizard from '@/components/SignupWizard/SignupWizard';
-import { rotaDaConta, destinoAposLogin, useSessao } from '@/lib/sessao';
+import { rotaDaConta, destinoAposLogin, retornoSeguro, useSessao } from '@/lib/sessao';
 import styles from './page.module.css';
 
 const SPLITS = {
@@ -48,7 +49,19 @@ const SPLITS = {
 export default function EntrarPage() {
   /* `entrar` entrega a sessão ao store NA HORA do login. Sem isso o store
      segue como "visitante" e o painel, ao abrir, te devolve para /entrar */
-  const { entrar: iniciarSessao } = useSessao();
+  const { entrar: iniciarSessao, autenticado, carregando } = useSessao();
+  const router = useRouter();
+  /* para onde voltar depois do login (`?retorno=/painel/anuncios/novo`). Lido
+     no cliente, depois da montagem: a página não precisa de Suspense para isso */
+  const [retorno, setRetorno] = useState(null);
+  useEffect(() => {
+    setRetorno(retornoSeguro(new URLSearchParams(window.location.search).get('retorno')));
+  }, []);
+  /* quem já tem sessão e chegou com destino não tem o que fazer aqui: segue
+     direto. Sem `retorno` a página de acesso continua como sempre */
+  useEffect(() => {
+    if (!carregando && autenticado && retorno) router.replace(retorno);
+  }, [carregando, autenticado, retorno, router]);
   const [step, setStep] = useState('gate');
   /* a recuperação de senha é UMA operação em três telas: o e-mail digitado em
      "esqueci" e o código conferido no OTP só são gastos na última chamada,
@@ -121,7 +134,7 @@ export default function EntrarPage() {
             onSwitch={() => go('cadastro')}
             onSubmit={(sessao) => {
               iniciarSessao(sessao);
-              setDestino(destinoAposLogin(sessao));
+              setDestino(retorno || destinoAposLogin(sessao));
               go('sucesso');
             }}
           />
@@ -133,7 +146,9 @@ export default function EntrarPage() {
             onFinish={(sessao) => {
               iniciarSessao(sessao);
               setEmailCadastrado(sessao?.usuario?.email || '');
-              setDestino(rotaDaConta(sessao?.perfil?.tipo));
+              setDestino(
+                sessao?.perfil?.tipo === 'cliente' ? rotaDaConta('cliente') : retorno || rotaDaConta(sessao?.perfil?.tipo)
+              );
 
               /* a conta nasce com o e-mail pendente, então o caminho normal é
                  a confirmação. O `emailVerificado` é checado mesmo assim: se
