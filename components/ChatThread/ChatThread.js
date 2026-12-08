@@ -73,7 +73,31 @@ export default function ChatThread({ conversa, onEnviar, onVoltar }) {
       </Link>
 
       <div className={styles.mensagens}>
-        {conversa.mensagens.map((mensagem) => (
+        {conversa.mensagens.map((mensagem) =>
+          mensagem.sistema ? (
+            <div key={mensagem.id} className={styles.sistemaLinha}>
+              <div
+                className={styles.sistema}
+                tabIndex={0}
+                aria-describedby={`aviso-${mensagem.id}`}
+              >
+                <span className={styles.sistemaIcone} aria-hidden="true">
+                  <Icon name="check" size={16} />
+                </span>
+                <div className={styles.sistemaCorpo}>
+                  <span className={styles.sistemaSelo}>
+                    <Icon name="lock" size={12} /> Mensagem do sistema
+                  </span>
+                  <p className={styles.sistemaTexto}>{mensagem.texto}</p>
+                  <span className={styles.sistemaHora}>{mensagem.hora}</span>
+                </div>
+                <span id={`aviso-${mensagem.id}`} role="tooltip" className={styles.sistemaDica}>
+                  Pode ficar tranquilo(a): esta mensagem é gerada automaticamente pela
+                  AgroPeças MT. Nenhum usuário consegue enviar uma mensagem assim.
+                </span>
+              </div>
+            </div>
+          ) : (
           <div
             key={mensagem.id}
             className={`${styles.linha} ${mensagem.de === 'eu' ? styles.minha : ''}`}
@@ -83,7 +107,8 @@ export default function ChatThread({ conversa, onEnviar, onVoltar }) {
               <span className={styles.hora}>{mensagem.hora}</span>
             </div>
           </div>
-        ))}
+          )
+        )}
         <div ref={fimRef} />
       </div>
 

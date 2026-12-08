@@ -271,3 +271,95 @@
   font-size: 14px;
   color: var(--color-ink-3);
 }
+
+/* ── MENSAGEM DO SISTEMA ───────────────────────────────── */
+/* centralizada e em verde-claro: não é fala de nenhum dos dois lados */
+.sistemaLinha {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-2) 0;
+}
+
+.sistema {
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  width: min(100%, 460px);
+  padding: var(--space-4);
+  background: var(--color-surface-2, #eef6ee);
+  border: 1px dashed var(--color-forest);
+  border-radius: var(--radius-lg);
+  cursor: help;
+  outline: none;
+}
+
+.sistema:focus-visible {
+  box-shadow: 0 0 0 3px rgba(47, 107, 58, 0.25);
+}
+
+.sistemaIcone {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background: var(--color-forest);
+  color: var(--color-white);
+}
+
+.sistemaCorpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.sistemaSelo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--color-forest);
+}
+
+.sistemaTexto {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-ink);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.sistemaHora {
+  font-size: 10px;
+  color: var(--color-ink-3);
+}
+
+/* o aviso cobre o próprio cartão: dentro da lista com rolagem, um balão para
+   fora seria cortado quando o aviso é a primeira mensagem da conversa */
+.sistemaDica {
+  position: absolute;
+  inset: 8px;
+  display: grid;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: var(--radius-md, 10px);
+  background: var(--color-ink);
+  color: var(--color-white);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  z-index: 2;
+}
+
+.sistema:hover .sistemaDica,
+.sistema:focus-visible .sistemaDica {
+  opacity: 1;
+}
