@@ -213,7 +213,8 @@ export default function AnuncioPage({ params }) {
 
   /* o próprio anúncio não mostra o botão — a API também recusa, mas o dono
      vendo "Comprar" no que é dele só confunde */
-  const podeComprar = Boolean(anuncio?.compravel) && usuario?.slug !== anuncio?.autorSlug;
+  const podeComprar =
+    Boolean(anuncio?.compravel) && Boolean(anuncio?.recebePeloSite) && usuario?.slug !== anuncio?.autorSlug;
 
   if (carregando || !anuncio) return <AnuncioEsqueleto />;
 

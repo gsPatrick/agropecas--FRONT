@@ -91,8 +91,8 @@ export default function VendasPage() {
     <>
       <PainelTopo
         perfil={perfil}
-        titulo="Vendas e repasses"
-        descricao="O valor de cada venda fica em custódia até o comprador confirmar o recebimento; depois, a AgroPeças transfere por PIX."
+        titulo="Minhas vendas"
+        descricao="Com a conta do Mercado Pago conectada, o valor de cada venda cai direto na sua conta. Os números abaixo são de vendas antigas, feitas com repasse por PIX."
       />
 
       <div className={styles.metricas}>

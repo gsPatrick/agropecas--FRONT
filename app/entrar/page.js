@@ -147,7 +147,9 @@ export default function EntrarPage() {
               iniciarSessao(sessao);
               setEmailCadastrado(sessao?.usuario?.email || '');
               setDestino(
-                sessao?.perfil?.tipo === 'cliente' ? rotaDaConta('cliente') : retorno || rotaDaConta(sessao?.perfil?.tipo)
+                /* quem anuncia conecta o Mercado Pago logo no começo: é o que
+                   liga o "Comprar agora" nos anúncios dele */
+                sessao?.perfil?.tipo === 'cliente' ? rotaDaConta('cliente') : '/painel/receber?primeiro=1'
               );
 
               /* a conta nasce com o e-mail pendente, então o caminho normal é
