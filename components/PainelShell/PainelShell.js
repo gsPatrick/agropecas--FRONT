@@ -21,6 +21,7 @@ import { useSessao, rotaDaConta } from '@/lib/sessao';
 import { useChat } from '@/components/ChatProvider/ChatProvider';
 import { carregarPerfilPublico, completudeDoPerfil } from '@/lib/dados/perfil-publico';
 import { onboardingFoiDispensado, precisaDeOnboarding } from '@/lib/onboarding';
+import { situacaoConexaoMp, CHAVE_ADIADO } from '@/lib/dados/conexao-mp';
 import styles from './PainelShell.module.css';
 
 const CHAVE_RECOLHIDA = 'agropecas:painel-recolhido';
@@ -81,6 +82,38 @@ export default function PainelShell({ children }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [carregando, autenticado, tipoPerfil, usuario?.id]);
+
+  /* quem vende e ainda não conectou o Mercado Pago é levado à tela de conexão
+     assim que entra no painel — sem ela os anúncios não têm "Comprar". Vale
+     para conta nova e para as que já existiam. "Fazer depois" adia só até
+     fechar a aba; conectar encerra o assunto. Uma vez por abertura do painel,
+     para não prender a pessoa num laço de redirecionamento */
+  const checouConexao = useRef(false);
+
+  useEffect(() => {
+    if (carregando || !autenticado || tipoPerfil === 'cliente' || checouConexao.current) return;
+    checouConexao.current = true;
+
+    try {
+      if (sessionStorage.getItem(CHAVE_ADIADO) === '1') return;
+    } catch {
+      /* sessionStorage bloqueado: segue sem o adiamento */
+    }
+    if (caminho.startsWith('/painel/receber')) return;
+
+    situacaoConexaoMp()
+      .then((situacao) => {
+        /* `disponivel: false` = a plataforma ainda não liberou a conexão; não
+           faz sentido mandar a pessoa para uma tela que não consegue concluir */
+        if (!situacao?.conectado && situacao?.disponivel !== false) {
+          router.replace('/painel/receber?primeiro=1');
+        }
+      })
+      .catch(() => {
+        /* sem resposta da API, o painel abre normalmente */
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [carregando, autenticado, tipoPerfil]);
 
   const [recolhida, setRecolhida] = useState(false);
   const [pronto, setPronto] = useState(false);
@@ -165,7 +198,7 @@ export default function PainelShell({ children }) {
 
       <PainelTabBar perfil={perfil} contadores={contadores} />
 
-      {mostrarOnboarding ? (
+      {mostrarOnboarding && !caminho.startsWith('/painel/receber') ? (
         <Onboarding
           tipoPerfil={tipoPerfil}
           perfil={perfil}

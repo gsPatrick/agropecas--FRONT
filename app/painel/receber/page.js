@@ -12,7 +12,6 @@
  */
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import PainelTopo from '@/components/PainelTopo/PainelTopo';
 import PainelCartao from '@/components/PainelCartao/PainelCartao';
 import Button from '@/components/Button/Button';
@@ -20,7 +19,8 @@ import Esqueleto from '@/components/Esqueleto/Esqueleto';
 import Icon from '@/components/Icon/Icon';
 import { useAviso } from '@/components/Aviso/AvisoProvider';
 import { useSessao } from '@/lib/sessao';
-import { situacaoConexaoMp, iniciarConexaoMp, desconectarMp } from '@/lib/dados/conexao-mp';
+import { useRouter } from 'next/navigation';
+import { situacaoConexaoMp, iniciarConexaoMp, desconectarMp, CHAVE_ADIADO } from '@/lib/dados/conexao-mp';
 import styles from './page.module.css';
 
 const PASSOS = [
@@ -32,6 +32,7 @@ const PASSOS = [
 export default function ReceberPage() {
   const { perfil } = useSessao();
   const aviso = useAviso();
+  const router = useRouter();
 
   const [estado, setEstado] = useState(null);
   const [ocupado, setOcupado] = useState(false);
@@ -66,6 +67,15 @@ export default function ReceberPage() {
       aviso.erro(erro.message);
       setOcupado(false);
     }
+  }
+
+  function adiar() {
+    try {
+      sessionStorage.setItem(CHAVE_ADIADO, '1');
+    } catch {
+      /* sem sessionStorage a pessoa só segue para o painel */
+    }
+    router.push('/painel');
   }
 
   async function desconectar() {
@@ -132,7 +142,7 @@ export default function ReceberPage() {
                     {ocupado ? 'Abrindo o Mercado Pago…' : 'Conectar Mercado Pago'}
                   </Button>
                   {primeiro ? (
-                    <Button as={Link} href="/painel" variant="ghost">
+                    <Button variant="ghost" onClick={adiar}>
                       Fazer depois
                     </Button>
                   ) : null}
