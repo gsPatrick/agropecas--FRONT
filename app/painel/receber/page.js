@@ -18,7 +18,7 @@ import Button from '@/components/Button/Button';
 import Esqueleto from '@/components/Esqueleto/Esqueleto';
 import Icon from '@/components/Icon/Icon';
 import { useAviso } from '@/components/Aviso/AvisoProvider';
-import { useSessao } from '@/lib/sessao';
+import { useSessao, retornoSeguro } from '@/lib/sessao';
 import { useRouter } from 'next/navigation';
 import { situacaoConexaoMp, iniciarConexaoMp, desconectarMp, CHAVE_ADIADO } from '@/lib/dados/conexao-mp';
 import styles from './page.module.css';
@@ -75,7 +75,8 @@ export default function ReceberPage() {
     } catch {
       /* sem sessionStorage a pessoa só segue para o painel */
     }
-    router.push('/painel');
+    const voltar = new URLSearchParams(window.location.search).get('voltar');
+    router.push(retornoSeguro(voltar) || '/painel');
   }
 
   async function desconectar() {

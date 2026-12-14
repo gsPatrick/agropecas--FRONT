@@ -75,7 +75,7 @@ export default function AnuncioForm({
   const router = useRouter();
 
   const [tipo, setTipo] = useState(
-    TIPOS_ANUNCIO.some((t) => t.id === tipoInicial) ? tipoInicial : perfil.tipoPadrao
+    TIPOS_ANUNCIO.some((t) => t.id === tipoInicial) ? tipoInicial : perfil.tipoPadrao || 'peca'
   );
 
   const [form, setForm] = useState({ ...VAZIO, ...valoresIniciais });
@@ -217,14 +217,17 @@ export default function AnuncioForm({
   }
 
   async function arquivoEscolhido(evento) {
-    const arquivo = evento.target.files?.[0];
+    const arquivos = Array.from(evento.target.files || []).slice(0, MAX_FOTOS - fotos.length);
     evento.target.value = '';
-    if (!arquivo) return;
+    if (!arquivos.length) return;
 
     setEnviandoFoto(true);
     try {
-      const enviada = await enviarFoto(arquivo);
-      setFotos((atual) => [...atual, enviada]);
+      /* uma de cada vez: mantém a ordem escolhida (a primeira é a capa) */
+      for (const arquivo of arquivos) {
+        const enviada = await enviarFoto(arquivo);
+        setFotos((atual) => [...atual, enviada]);
+      }
     } catch (erro) {
       aviso.erro(erro.message || 'Não foi possível enviar a foto.');
     } finally {
@@ -237,12 +240,18 @@ export default function AnuncioForm({
   /* o que ainda falta para poder publicar. Mostrado o tempo todo, não só ao
      clicar: descobrir o que falta depois de tentar enviar é o que faz a pessoa
      desistir no meio */
+  /* anúncio novo sem localização herda a cidade do perfil (a API faz isso),
+     então quem cadastra várias peças do mesmo lugar não precisa repetir */
+  const cidadeDoPerfil =
+    !editando && usuario.municipioId
+      ? [usuario.cidade, usuario.uf].filter(Boolean).join(' · ')
+      : null;
+
   const pendencias = [
     !form.titulo.trim() && 'título',
-    !form.descricao.trim() && 'descrição',
     !form.categoriaId && 'categoria',
     !form.aCombinar && !form.preco && 'preço',
-    !localizacao.origem && 'localização',
+    !localizacao.origem && !cidadeDoPerfil && 'localização',
     !fotos.length && 'ao menos uma foto',
   ].filter(Boolean);
 
@@ -273,7 +282,16 @@ export default function AnuncioForm({
     return { municipioId, uf: localizacao.uf };
   }
 
-  async function salvar({ publicarAgora }) {
+  /* cadastro em série: fica o que se repete entre peças (tipo, categoria,
+     condição, negociação e localização) e sai o que é de cada uma */
+  function limparParaProximo() {
+    atualizar({ titulo: '', descricao: '', marcaId: '', preco: '', aCombinar: false, quantidade: 1 });
+    setFotos([]);
+    localizacaoOriginal.current = null;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function salvar({ publicarAgora, outra = false }) {
     if (salvando) return;
     setSalvando(true);
 
@@ -298,7 +316,9 @@ export default function AnuncioForm({
         const criado = await criarAnuncio(corpo);
 
         aviso.sucesso(publicarAgora ? 'Anúncio no ar. Já aparece na busca.' : 'Rascunho salvo.');
-        router.push(`/painel/anuncios/${criado.id}`);
+
+        if (outra) limparParaProximo();
+        else router.push(`/painel/anuncios/${criado.id}`);
       }
     } catch (erro) {
       aviso.erro(erro.message || 'Não foi possível salvar o anúncio.');
@@ -366,8 +386,7 @@ export default function AnuncioForm({
             <Field
               label="Descrição"
               htmlFor="descricao"
-              required
-              hint="Estado, o que está incluso, o que não está. Detalhe evita mensagem repetida."
+              hint="Opcional. Estado, o que está incluso, o que não está."
             >
               <Input
                 id="descricao"
@@ -567,6 +586,7 @@ export default function AnuncioForm({
               ref={arquivoRef}
               type="file"
               accept="image/*"
+              multiple
               className={styles.arquivoOculto}
               onChange={arquivoEscolhido}
             />
@@ -576,7 +596,11 @@ export default function AnuncioForm({
         {/* ── localização ──────────────────────────────── */}
         <PainelCartao
           titulo="Onde está?"
-          descricao="Escolha o jeito mais fácil para você. Nenhum é obrigatório."
+          descricao={
+            cidadeDoPerfil
+              ? `Se não mudar nada, usamos a cidade do seu perfil: ${cidadeDoPerfil}.`
+              : 'Escolha o jeito mais fácil para você.'
+          }
           icone="pin"
         >
           <LocalizacaoSeletor valor={localizacao} onChange={setLocalizacao} />
@@ -637,6 +661,17 @@ export default function AnuncioForm({
             >
               {salvando ? 'Salvando…' : editando ? 'Salvar alterações' : 'Salvar rascunho'}
             </button>
+
+            {!editando ? (
+              <button
+                type="button"
+                className={styles.rascunho}
+                disabled={!podePublicar || salvando || enviandoFoto}
+                onClick={() => salvar({ publicarAgora: true, outra: true })}
+              >
+                Publicar e cadastrar outra
+              </button>
+            ) : null}
 
             <button
               type="button"

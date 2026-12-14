@@ -10,6 +10,7 @@
 
 import Reveal from '@/components/Reveal/Reveal';
 import AudienceCard from '@/components/AudienceCard/AudienceCard';
+import { ROTA_NOVO_ANUNCIO } from '@/lib/sessao';
 import styles from './Audience.module.css';
 
 /* Os nomes seguem Maturacao/05_perfis_e_funcoes.md — são os mesmos usados no
@@ -48,7 +49,7 @@ export default function Audience() {
                 icon={audience.icon}
                 title={audience.title}
                 text={audience.text}
-                href="/entrar"
+                href={`/entrar?retorno=${encodeURIComponent(ROTA_NOVO_ANUNCIO)}`}
               />
             </Reveal>
           ))}

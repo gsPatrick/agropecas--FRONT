@@ -15,7 +15,7 @@ import BrandMark from '@/components/BrandMark/BrandMark';
 import Button from '@/components/Button/Button';
 import Icon from '@/components/Icon/Icon';
 import { useChat } from '@/components/ChatProvider/ChatProvider';
-import { useSessao, rotaDaConta } from '@/lib/sessao';
+import { useSessao, rotaDaConta, ROTA_NOVO_ANUNCIO } from '@/lib/sessao';
 import styles from './AppHeader.module.css';
 
 const LINKS = [
@@ -33,6 +33,9 @@ export default function AppHeader({ showSearch = true }) {
      "Anunciar" */
   const ehCliente = tipoPerfil === 'cliente';
   const rotaConta = rotaDaConta(tipoPerfil);
+  /* o botão leva direto ao formulário; quem só compra passa antes pela
+     ativação da conta */
+  const rotaAnunciar = ehCliente ? '/conta?vender=1' : ROTA_NOVO_ANUNCIO;
   const [termo, setTermo] = useState('');
   const [aberto, setAberto] = useState(false);
 
@@ -89,14 +92,8 @@ export default function AppHeader({ showSearch = true }) {
                 <span className={styles.avatar}>{usuario.iniciais}</span>
               </Link>
 
-              <Button
-                as={Link}
-                href={rotaConta}
-                variant="primary"
-                size="sm"
-                iconLeft={ehCliente ? 'user' : 'check'}
-              >
-                {ehCliente ? 'Minha conta' : 'Anunciar'}
+              <Button as={Link} href={rotaAnunciar} variant="primary" size="sm" iconLeft="plus">
+                Anunciar peça
               </Button>
 
               <button type="button" className={styles.sair} onClick={sair}>
@@ -167,12 +164,22 @@ export default function AppHeader({ showSearch = true }) {
                 </Button>
                 <Button
                   as={Link}
-                  href={rotaConta}
+                  href={rotaAnunciar}
                   fullWidth
-                  iconLeft={ehCliente ? 'user' : 'check'}
+                  iconLeft="plus"
                   onClick={() => setAberto(false)}
                 >
-                  {ehCliente ? 'Minha conta' : 'Anunciar'}
+                  Anunciar peça
+                </Button>
+                <Button
+                  as={Link}
+                  href={rotaConta}
+                  variant="outline"
+                  fullWidth
+                  iconLeft="user"
+                  onClick={() => setAberto(false)}
+                >
+                  {ehCliente ? 'Minha conta' : 'Meu painel'}
                 </Button>
               </>
             ) : (

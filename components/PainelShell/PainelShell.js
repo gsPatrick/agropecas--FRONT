@@ -17,7 +17,7 @@ import PainelBarraTopo from '@/components/PainelBarraTopo/PainelBarraTopo';
 import PainelTabBar from '@/components/PainelTabBar/PainelTabBar';
 import PerfilChaveta from '@/components/PerfilChaveta/PerfilChaveta';
 import Onboarding from '@/components/Onboarding/Onboarding';
-import { useSessao, rotaDaConta } from '@/lib/sessao';
+import { useSessao, rotaDaConta, ROTA_NOVO_ANUNCIO } from '@/lib/sessao';
 import { useChat } from '@/components/ChatProvider/ChatProvider';
 import { carregarPerfilPublico, completudeDoPerfil } from '@/lib/dados/perfil-publico';
 import { onboardingFoiDispensado, precisaDeOnboarding } from '@/lib/onboarding';
@@ -47,7 +47,13 @@ export default function PainelShell({ children }) {
        para anunciar e gerir anúncio, nada disso existe para esse perfil. Um
        link antigo ou digitado à mão manda para a conta, não para uma tela
        cheia de botão que a API vai recusar */
-    if (tipoPerfil === 'cliente') router.replace(rotaDaConta(tipoPerfil));
+    if (tipoPerfil === 'cliente') {
+      /* quem tentou anunciar vai para a ativação da conta, não para uma conta
+         sem explicação nenhuma */
+      router.replace(
+        caminho === ROTA_NOVO_ANUNCIO ? '/conta?vender=1' : rotaDaConta(tipoPerfil)
+      );
+    }
   }, [carregando, autenticado, tipoPerfil, caminho, router]);
 
   /* gatilho do assistente de primeiro acesso — só para quem vende (produtor,
@@ -106,7 +112,7 @@ export default function PainelShell({ children }) {
         /* `disponivel: false` = a plataforma ainda não liberou a conexão; não
            faz sentido mandar a pessoa para uma tela que não consegue concluir */
         if (!situacao?.conectado && situacao?.disponivel !== false) {
-          router.replace('/painel/receber?primeiro=1');
+          router.replace(`/painel/receber?primeiro=1&voltar=${encodeURIComponent(caminho)}`);
         }
       })
       .catch(() => {
@@ -161,7 +167,9 @@ export default function PainelShell({ children }) {
      próprio sino — dois lugares guardando a mesma contagem divergiriam */
   const contadores = { mensagens: naoLidas };
 
-  if (!usuario) return null;
+  /* `cliente` não monta o painel nem por um instante: as telas daqui contam com
+     dados de vendedor e quebravam antes de o redirecionamento acontecer */
+  if (!usuario || tipoPerfil === 'cliente') return null;
 
   return (
     <div
@@ -198,7 +206,9 @@ export default function PainelShell({ children }) {
 
       <PainelTabBar perfil={perfil} contadores={contadores} />
 
-      {mostrarOnboarding && !caminho.startsWith('/painel/receber') ? (
+      {mostrarOnboarding &&
+      !caminho.startsWith('/painel/receber') &&
+      caminho !== ROTA_NOVO_ANUNCIO ? (
         <Onboarding
           tipoPerfil={tipoPerfil}
           perfil={perfil}

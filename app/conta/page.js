@@ -17,7 +17,7 @@
  * redundante.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import AppHeader from '@/components/AppHeader/AppHeader';
@@ -33,7 +33,8 @@ import Dica from '@/components/Dica/Dica';
 import Esqueleto from '@/components/Esqueleto/Esqueleto';
 import MinhasCompras from '@/components/MinhasCompras/MinhasCompras';
 import { useAviso } from '@/components/Aviso/AvisoProvider';
-import { useSessao } from '@/lib/sessao';
+import { useSessao, ROTA_NOVO_ANUNCIO } from '@/lib/sessao';
+import { comecarAVender } from '@/lib/dados/vender';
 import {
   carregarDadosPessoais,
   salvarDadosPessoais,
@@ -53,7 +54,10 @@ const ABAS = [
 
 export default function ContaPage() {
   const router = useRouter();
-  const { usuario, tipoPerfil, autenticado, carregando } = useSessao();
+  const { usuario, tipoPerfil, autenticado, carregando, entrar } = useSessao();
+  /* ligado enquanto a conta vira vendedora: sem isto a guarda abaixo mandaria
+     para `/painel` no lugar do formulário */
+  const ativando = useRef(false);
   const aviso = useAviso();
 
   /* a mesma guarda de `PainelShell`, ao contrário: quem vende tem painel
@@ -61,7 +65,7 @@ export default function ContaPage() {
   useEffect(() => {
     if (carregando) return;
     if (!autenticado) router.replace('/entrar?retorno=/conta');
-    else if (tipoPerfil !== 'cliente') router.replace('/painel');
+    else if (tipoPerfil !== 'cliente' && !ativando.current) router.replace('/painel');
   }, [carregando, autenticado, tipoPerfil, router]);
 
   /* NÃO tem assistente de primeiro acesso para `cliente`: o cadastro
@@ -96,6 +100,21 @@ export default function ContaPage() {
             </div>
           </header>
 
+          <CartaoVender
+            aviso={aviso}
+            onAtivar={async (tipo) => {
+              ativando.current = true;
+              try {
+                const sessao = await comecarAVender(tipo);
+                entrar(sessao);
+                router.push(ROTA_NOVO_ANUNCIO);
+              } catch (erro) {
+                ativando.current = false;
+                throw erro;
+              }
+            }}
+          />
+
           <div className={styles.abas}>
             <PainelSegmentos opcoes={ABAS} valor={aba} onMudar={setAba} rotulo="Seção da conta" />
           </div>
@@ -108,6 +127,58 @@ export default function ContaPage() {
 
       <AppFooter />
     </>
+  );
+}
+
+/* ── começar a anunciar ────────────────────────────────────────── */
+
+const TIPOS_VENDEDOR = [
+  { id: 'loja', rotulo: 'Sou loja de peças', icone: 'store' },
+  { id: 'produtor', rotulo: 'Sou produtor rural', icone: 'tractor' },
+  { id: 'prestador', rotulo: 'Presto serviços', icone: 'wrench' },
+];
+
+function CartaoVender({ aviso, onAtivar }) {
+  const [ocupado, setOcupado] = useState(null);
+  const [destaque, setDestaque] = useState(false);
+
+  useEffect(() => {
+    setDestaque(new URLSearchParams(window.location.search).get('vender') === '1');
+  }, []);
+
+  async function escolher(tipo) {
+    setOcupado(tipo);
+    try {
+      await onAtivar(tipo);
+    } catch (erro) {
+      aviso.erro(erro.message || 'Não foi possível ativar a conta para anunciar.');
+      setOcupado(null);
+    }
+  }
+
+  return (
+    <section className={`${styles.vender} ${destaque ? styles.venderDestaque : ''}`}>
+      <h2 className={styles.venderTitulo}>Quer anunciar peças?</h2>
+      <p className={styles.venderTexto}>
+        Sua conta hoje é só de compra. Escolha como você vai vender e já abrimos o cadastro da
+        primeira peça.
+      </p>
+
+      <div className={styles.venderOpcoes}>
+        {TIPOS_VENDEDOR.map((tipo) => (
+          <button
+            key={tipo.id}
+            type="button"
+            className={styles.venderOpcao}
+            disabled={Boolean(ocupado)}
+            onClick={() => escolher(tipo.id)}
+          >
+            <Icon name={tipo.icone} size={18} />
+            {ocupado === tipo.id ? 'Ativando…' : tipo.rotulo}
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
