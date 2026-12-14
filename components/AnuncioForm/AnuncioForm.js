@@ -269,13 +269,21 @@ export default function AnuncioForm({
    */
   async function resolverLocalizacaoParaApi() {
     if (localizacao.origem === 'mapa' && localizacao.latitude && localizacao.longitude) {
-      return { latitude: localizacao.latitude, longitude: localizacao.longitude, uf: localizacao.uf };
+      return {
+        latitude: localizacao.latitude,
+        longitude: localizacao.longitude,
+        /* sem o município o anúncio ficaria listado na cidade do perfil */
+        municipioId: localizacao.municipioId || undefined,
+        uf: localizacao.uf,
+      };
     }
 
     const textoAtual = textoDaLocalizacao(localizacao);
     if (!textoAtual || textoAtual === localizacaoOriginal.current) return {};
 
-    const municipioId = await resolverMunicipioPorNome(localizacao.municipio, localizacao.uf);
+    const municipioId =
+      localizacao.municipioId ||
+      (await resolverMunicipioPorNome(localizacao.municipio, localizacao.uf));
     if (!municipioId) return {};
 
     localizacaoOriginal.current = textoAtual;

@@ -18,11 +18,12 @@
  * não acha e vai para o texto não pode perder o número que já digitou.
  */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Field from '@/components/Field/Field';
 import Input from '@/components/Input/Input';
 import Icon from '@/components/Icon/Icon';
 import MapaPicker from '@/components/MapaPicker/MapaPicker';
+import { consultarCep as buscarCep, cidadeDoPonto, buscarMunicipios } from '@/lib/dados/localizacao';
 import styles from './LocalizacaoSeletor.module.css';
 
 const MODOS = [
@@ -31,26 +32,8 @@ const MODOS = [
   { id: 'texto', rotulo: 'Escrever', icone: 'edit', ajuda: 'Sem CEP nem mapa — descreva como se chega.' },
 ];
 
-/* ⚠️ PROVISÓRIO — sem API. O CEP real vem do ViaCEP pelo servidor. */
-const CEPS = {
-  '78550000': { logradouro: 'Avenida dos Tarumãs', bairro: 'Centro', municipio: 'Sinop', uf: 'MT', latitude: -11.8642, longitude: -55.5025 },
-  '78455000': { logradouro: 'Rua Barão do Rio Branco', bairro: 'Centro', municipio: 'Lucas do Rio Verde', uf: 'MT', latitude: -13.0508, longitude: -55.9114 },
-  '78005000': { logradouro: 'Avenida Getúlio Vargas', bairro: 'Centro Norte', municipio: 'Cuiabá', uf: 'MT', latitude: -15.5989, longitude: -56.0949 },
-  '78890000': { logradouro: 'Avenida Blumenau', bairro: 'Centro', municipio: 'Sorriso', uf: 'MT', latitude: -12.5453, longitude: -55.7114 },
-  '78700000': { logradouro: 'Avenida Fernando Corrêa', bairro: 'Centro', municipio: 'Rondonópolis', uf: 'MT', latitude: -16.4673, longitude: -54.6372 },
-};
-
-/* lugares que a busca por nome encontra. No sistema pronto vem da
-   geocodificação; aqui é amostra com coordenada para o mapa ter para onde ir */
-const LUGARES = [
-  { nome: 'Rodovia MT-140, km 42 — Sorriso, MT', latitude: -12.612, longitude: -55.65 },
-  { nome: 'Estrada da Guia, km 12 — Cuiabá, MT', latitude: -15.51, longitude: -56.11 },
-  { nome: 'Distrito Industrial — Sinop, MT', latitude: -11.9, longitude: -55.47 },
-  { nome: 'Rodovia BR-163, km 780 — Lucas do Rio Verde, MT', latitude: -13.02, longitude: -55.95 },
-  { nome: 'Centro — Nova Mutum, MT', latitude: -13.8375, longitude: -56.0742 },
-  { nome: 'Centro — Primavera do Leste, MT', latitude: -15.5586, longitude: -54.2961 },
-  { nome: 'Centro — Tangará da Serra, MT', latitude: -14.6229, longitude: -57.4833 },
-];
+/* acima disso a "minha localização" não serve para dizer a cidade */
+const MARGEM_MAXIMA_M = 5000;
 
 const somenteDigitos = (valor) => valor.replace(/\D/g, '');
 
@@ -63,7 +46,11 @@ export default function LocalizacaoSeletor({ valor, onChange }) {
   const [modo, setModo] = useState('cep');
   const [buscandoCep, setBuscandoCep] = useState(false);
   const [erroCep, setErroCep] = useState('');
-  const [sugestoes, setSugestoes] = useState([]);
+  const [avisoLocal, setAvisoLocal] = useState('');
+  /* só a resposta da consulta mais recente vale: a rede não respeita a ordem */
+  const pedidoCep = useRef(0);
+  const pedidoPonto = useRef(0);
+  const pedidoBusca = useRef(0);
 
   /* busca da aba do mapa: aceita CEP ou nome e leva o mapa até lá. Marcar
      continua sendo clique no mapa — isto só poupa o arrasto desde o estado
@@ -78,96 +65,114 @@ export default function LocalizacaoSeletor({ valor, onChange }) {
   const [modoBusca, setModoBusca] = useState('texto');
   const [semResultado, setSemResultado] = useState(false);
 
-  const atualizar = (mudancas) => onChange({ ...valor, ...mudancas });
+  /* na forma de função: as consultas respondem depois, e partir do `valor` de
+     quando foram disparadas apagaria o que a pessoa fez nesse meio-tempo */
+  const atualizar = (mudancas) => onChange((atual) => ({ ...atual, ...mudancas }));
+
+  const SEM_CIDADE = { municipio: null, municipioId: null, logradouro: null, bairro: null };
+
+  const doEndereco = (endereco) => ({
+    municipio: endereco.municipioNome,
+    municipioId: endereco.municipioId,
+    uf: endereco.uf,
+    logradouro: endereco.logradouro,
+    bairro: endereco.bairro,
+    latitude: endereco.latitude,
+    longitude: endereco.longitude,
+  });
 
   /* ── CEP ──────────────────────────────────────────────── */
   async function consultarCep(cepDigitado) {
     const digitos = somenteDigitos(cepDigitado);
     if (digitos.length !== 8) return;
 
+    const pedido = ++pedidoCep.current;
     setBuscandoCep(true);
     setErroCep('');
 
-    /* ⚠️ provisório: espera fingida para a interface mostrar o estado de
-       carregando, que é onde a maioria dos formulários erra */
-    await new Promise((resolver) => setTimeout(resolver, 500));
+    try {
+      const endereco = await buscarCep(digitos);
+      if (pedido !== pedidoCep.current) return;
 
-    const encontrado = CEPS[digitos];
-    setBuscandoCep(false);
-
-    if (!encontrado) {
-      setErroCep('CEP não encontrado. Você pode escrever o endereço à mão.');
-      return;
-    }
-
-    atualizar({
-      origem: 'cep',
-      ...encontrado,
-      cep: mascararCep(digitos),
-      /* o CEP dá o endereço, não o ponto exato: a coordenada é aproximada e
-         a interface precisa dizer isso */
-      precisao: 'aproximada',
-    });
-  }
-
-  /* ── texto livre com sugestão ─────────────────────────── */
-  function digitarTexto(texto) {
-    atualizar({ origem: 'texto', enderecoLivre: texto, precisao: 'municipio' });
-
-    const termo = texto.trim().toLowerCase();
-    setSugestoes(
-      termo.length < 3 ? [] : SUGESTOES.filter((s) => s.toLowerCase().includes(termo)).slice(0, 4)
-    );
-  }
-
-  function escolherSugestao(sugestao) {
-    /* escolher uma sugestão dá coordenada ao anúncio; ignorar todas deixa o
-       endereço como texto puro, e isso continua válido */
-    atualizar({
-      origem: 'texto',
-      enderecoLivre: sugestao,
-      precisao: 'aproximada',
-      latitude: -12.55,
-      longitude: -55.72,
-    });
-    setSugestoes([]);
-  }
-
-  /* ── busca dentro do mapa ─────────────────────────────── */
-  function buscarNoMapa(texto) {
-    const porCep = modoBusca === 'cep';
-    const valorCampo = porCep ? mascararCep(texto) : texto;
-
-    setBusca(valorCampo);
-    setSemResultado(false);
-
-    if (porCep) {
-      const digitos = somenteDigitos(valorCampo);
-      if (digitos.length < 8) return setAchados([]);
-
-      const encontrado = CEPS[digitos];
-      if (!encontrado) {
-        setAchados([]);
-        setSemResultado(true);
+      if (!endereco) {
+        setErroCep('CEP não encontrado. Você pode escrever o endereço à mão.');
+        atualizar(SEM_CIDADE);
         return;
       }
 
-      setAchados([
-        {
-          nome: `${encontrado.logradouro}, ${encontrado.bairro}`,
-          detalhe: `${encontrado.municipio} · ${encontrado.uf}`,
-          ...encontrado,
-        },
-      ]);
-      return;
+      /* o CEP dá o endereço, não o ponto exato: a coordenada é a da cidade */
+      atualizar({ origem: 'cep', ...doEndereco(endereco), precisao: 'aproximada' });
+    } catch (erro) {
+      if (pedido === pedidoCep.current) {
+        setErroCep(erro.message || 'Não foi possível consultar o CEP agora.');
+      }
+    } finally {
+      if (pedido === pedidoCep.current) setBuscandoCep(false);
     }
+  }
 
-    const termo = valorCampo.trim().toLowerCase();
-    if (termo.length < 3) return setAchados([]);
+  /* ── ponto no mapa ────────────────────────────────────── */
+  async function marcarPonto(latitude, longitude) {
+    const pedido = ++pedidoPonto.current;
+    setAvisoLocal('');
+    atualizar({ origem: 'mapa', latitude, longitude, precisao: 'exata', ...SEM_CIDADE });
 
-    const encontrados = LUGARES.filter((l) => l.nome.toLowerCase().includes(termo));
-    setAchados(encontrados);
-    setSemResultado(encontrados.length === 0);
+    try {
+      const endereco = await cidadeDoPonto(latitude, longitude);
+      if (endereco && pedido === pedidoPonto.current) {
+        atualizar({
+          municipio: endereco.municipioNome,
+          municipioId: endereco.municipioId,
+          uf: endereco.uf,
+        });
+      }
+    } catch {
+      /* sem o nome da cidade o ponto continua valendo */
+    }
+  }
+
+  /* ── busca dentro do mapa ─────────────────────────────── */
+  async function buscarNoMapa(texto) {
+    const porCep = modoBusca === 'cep';
+    const valorCampo = porCep ? mascararCep(texto) : texto;
+    const pedido = ++pedidoBusca.current;
+
+    setBusca(valorCampo);
+    setSemResultado(false);
+    setAchados([]);
+
+    const termo = porCep ? somenteDigitos(valorCampo) : valorCampo.trim();
+    if (porCep ? termo.length < 8 : termo.length < 3) return;
+
+    try {
+      let encontrados;
+
+      if (porCep) {
+        const endereco = await buscarCep(termo);
+        encontrados = endereco?.latitude
+          ? [
+              {
+                id: termo,
+                nome: endereco.logradouro || endereco.municipioNome,
+                detalhe: `${endereco.municipioNome} · ${endereco.uf}`,
+                latitude: endereco.latitude,
+                longitude: endereco.longitude,
+              },
+            ]
+          : [];
+      } else {
+        const municipios = await buscarMunicipios(termo);
+        encontrados = municipios
+          .filter((m) => m.latitude && m.longitude)
+          .map((m) => ({ id: m.id, nome: m.nome, detalhe: m.uf, latitude: m.latitude, longitude: m.longitude }));
+      }
+
+      if (pedido !== pedidoBusca.current) return;
+      setAchados(encontrados);
+      setSemResultado(encontrados.length === 0);
+    } catch {
+      if (pedido === pedidoBusca.current) setSemResultado(true);
+    }
   }
 
   function trocarModoBusca(novoModo) {
@@ -182,15 +187,8 @@ export default function LocalizacaoSeletor({ valor, onChange }) {
   function irPara(lugar) {
     /* move o mapa e já marca o ponto: quem buscou um endereço quer o pino ali,
        e ainda pode arrastar para acertar */
-    setAlvo({ latitude: lugar.latitude, longitude: lugar.longitude, zoom: 15 });
-    atualizar({
-      origem: 'mapa',
-      latitude: lugar.latitude,
-      longitude: lugar.longitude,
-      precisao: 'exata',
-      municipio: lugar.municipio || valor.municipio,
-      uf: lugar.uf || valor.uf,
-    });
+    setAlvo({ latitude: lugar.latitude, longitude: lugar.longitude, zoom: 14 });
+    marcarPonto(lugar.latitude, lugar.longitude);
     setAchados([]);
     setSemResultado(false);
     setBusca(lugar.nome);
@@ -199,20 +197,30 @@ export default function LocalizacaoSeletor({ valor, onChange }) {
   /* ── mapa ─────────────────────────────────────────────── */
   function usarLocalizacaoAtual() {
     if (!navigator.geolocation) return;
+    setAvisoLocal('');
 
     navigator.geolocation.getCurrentPosition(
       (posicao) => {
+        /* computador sem GPS costuma se localizar pelo provedor de internet,
+           com margem de muitos quilômetros: marcar isso poria o anúncio em
+           outra cidade */
+        if (posicao.coords.accuracy > MARGEM_MAXIMA_M) {
+          setAvisoLocal(
+            'Este aparelho só informou uma localização aproximada, que pode apontar outra cidade. Busque pela cidade ou CEP, ou toque no mapa.'
+          );
+          return;
+        }
+
         const latitude = Number(posicao.coords.latitude.toFixed(5));
         const longitude = Number(posicao.coords.longitude.toFixed(5));
 
-        atualizar({ origem: 'mapa', latitude, longitude, precisao: 'exata' });
         setAlvo({ latitude, longitude, zoom: 16 });
+        marcarPonto(latitude, longitude);
       },
       () => {
-        /* negar a permissão é resposta legítima: a pessoa segue pelos outros
-           caminhos, sem mensagem de erro culpando quem recusou */
-        setModo('cep');
-      }
+        setAvisoLocal('Não foi possível ler sua localização. Busque pela cidade ou CEP.');
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
   }
 
@@ -251,6 +259,11 @@ export default function LocalizacaoSeletor({ valor, onChange }) {
                 const mascarado = mascararCep(evento.target.value);
                 atualizar({ cep: mascarado });
                 if (somenteDigitos(mascarado).length === 8) consultarCep(mascarado);
+                else {
+                  pedidoCep.current += 1;
+                  setBuscandoCep(false);
+                  setErroCep('');
+                }
               }}
             />
           </Field>
@@ -261,7 +274,9 @@ export default function LocalizacaoSeletor({ valor, onChange }) {
             <div className={styles.resultado}>
               <Icon name="check" size={15} className={styles.resultadoIcone} />
               <span>
-                {valor.logradouro}, {valor.bairro} — <strong>{valor.municipio} · {valor.uf}</strong>
+                {[valor.logradouro, valor.bairro].filter(Boolean).join(', ')}
+                {valor.logradouro || valor.bairro ? ' — ' : ''}
+                <strong>{valor.municipio} · {valor.uf}</strong>
               </span>
             </div>
           ) : null}
@@ -282,7 +297,7 @@ export default function LocalizacaoSeletor({ valor, onChange }) {
           <Field
             label="Endereço"
             htmlFor="loc-texto"
-            hint="Escreva como alguém chegaria até aí. Sugestões são atalho, não obrigação."
+            hint="Escreva como alguém chegaria até aí."
           >
             <Input
               id="loc-texto"
@@ -290,26 +305,15 @@ export default function LocalizacaoSeletor({ valor, onChange }) {
               rows={3}
               placeholder="Ex.: Fazenda Santa Luzia, km 42 da MT-140, depois da ponte do rio Verde"
               value={valor.enderecoLivre || ''}
-              onChange={(evento) => digitarTexto(evento.target.value)}
+              onChange={(evento) =>
+                atualizar({
+                  origem: 'texto',
+                  enderecoLivre: evento.target.value,
+                  precisao: 'municipio',
+                })
+              }
             />
           </Field>
-
-          {sugestoes.length ? (
-            <ul className={styles.sugestoes}>
-              {sugestoes.map((sugestao) => (
-                <li key={sugestao}>
-                  <button
-                    type="button"
-                    className={styles.sugestao}
-                    onClick={() => escolherSugestao(sugestao)}
-                  >
-                    <Icon name="pin" size={15} />
-                    {sugestao}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
 
           <p className={styles.nota}>
             Sem mapa, o anúncio aparece com a localização do município. Ainda funciona na busca.
@@ -333,7 +337,7 @@ export default function LocalizacaoSeletor({ valor, onChange }) {
                   className={`${styles.buscaModo} ${modoBusca === 'texto' ? styles.buscaModoAtivo : ''}`}
                   onClick={() => trocarModoBusca('texto')}
                 >
-                  Endereço
+                  Cidade
                 </button>
 
                 <button
@@ -358,9 +362,9 @@ export default function LocalizacaoSeletor({ valor, onChange }) {
                 autoComplete="off"
                 inputMode={modoBusca === 'cep' ? 'numeric' : 'text'}
                 placeholder={
-                  modoBusca === 'cep' ? '00000-000' : 'Rua, rodovia, bairro ou cidade'
+                  modoBusca === 'cep' ? '00000-000' : 'Nome da cidade'
                 }
-                aria-label={modoBusca === 'cep' ? 'Buscar por CEP' : 'Buscar por endereço'}
+                aria-label={modoBusca === 'cep' ? 'Buscar por CEP' : 'Buscar por cidade'}
                 value={busca}
                 onChange={(evento) => buscarNoMapa(evento.target.value)}
               />
@@ -368,7 +372,7 @@ export default function LocalizacaoSeletor({ valor, onChange }) {
               {achados.length ? (
                 <ul className={styles.dropdown} role="listbox">
                   {achados.map((lugar) => (
-                    <li key={lugar.nome}>
+                    <li key={lugar.id}>
                       <button
                         type="button"
                         role="option"
@@ -410,20 +414,31 @@ export default function LocalizacaoSeletor({ valor, onChange }) {
             Usar minha localização agora
           </button>
 
+          {avisoLocal ? (
+            <p className={styles.nota} role="alert">
+              {avisoLocal}
+            </p>
+          ) : null}
+
           <MapaPicker
             latitude={valor.latitude}
             longitude={valor.longitude}
             alvo={alvo}
-            onMarcar={({ latitude, longitude }) =>
-              atualizar({ origem: 'mapa', latitude, longitude, precisao: 'exata' })
-            }
+            onMarcar={({ latitude, longitude }) => marcarPonto(latitude, longitude)}
           />
 
           {temCoordenada ? (
             <div className={styles.resultado}>
               <Icon name="check" size={15} className={styles.resultadoIcone} />
               <span>
-                Ponto marcado em <strong>{valor.latitude}, {valor.longitude}</strong>
+                Ponto marcado
+                {valor.municipio ? (
+                  <>
+                    {' '}em <strong>{valor.municipio} · {valor.uf}</strong>
+                  </>
+                ) : (
+                  ''
+                )}
               </span>
             </div>
           ) : (

@@ -35,6 +35,7 @@ export default function MapaPicker({ latitude, longitude, onMarcar, alvo }) {
   const mapa = useRef(null);
   const marcador = useRef(null);
   const telas = useRef([]);
+  const posicionarPino = useRef(null);
   const aoMarcar = useRef(onMarcar);
 
   const [camada, setCamada] = useState(CAMADA_PADRAO);
@@ -80,7 +81,7 @@ export default function MapaPicker({ latitude, longitude, onMarcar, alvo }) {
         iconAnchor: [14, 28],
       });
 
-      function colocar(lat, lon) {
+      function posicionar(lat, lon) {
         const posicao = [Number(lat.toFixed(5)), Number(lon.toFixed(5))];
 
         if (marcador.current) {
@@ -94,12 +95,19 @@ export default function MapaPicker({ latitude, longitude, onMarcar, alvo }) {
           });
         }
 
-        aoMarcar.current({ latitude: posicao[0], longitude: posicao[1] });
+        return posicao;
       }
+
+      function colocar(lat, lon) {
+        const [novaLat, novaLon] = posicionar(lat, lon);
+        aoMarcar.current({ latitude: novaLat, longitude: novaLon });
+      }
+
+      posicionarPino.current = posicionar;
 
       instancia.on('click', (evento) => colocar(evento.latlng.lat, evento.latlng.lng));
 
-      if (latitude && longitude) colocar(latitude, longitude);
+      if (latitude && longitude) posicionar(latitude, longitude);
 
       mapa.current = instancia;
 
@@ -115,6 +123,7 @@ export default function MapaPicker({ latitude, longitude, onMarcar, alvo }) {
       mapa.current?.remove();
       mapa.current = null;
       marcador.current = null;
+      posicionarPino.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -153,6 +162,8 @@ export default function MapaPicker({ latitude, longitude, onMarcar, alvo }) {
      mas já chega perto */
   useEffect(() => {
     if (!mapa.current || !alvo) return;
+
+    posicionarPino.current?.(alvo.latitude, alvo.longitude);
 
     mapa.current.setView([alvo.latitude, alvo.longitude], alvo.zoom || ZOOM_PONTO, {
       animate: true,
