@@ -22,7 +22,7 @@ const NAV = [
 ];
 
 const CONTACT = [
-  { id: 'fone', icon: 'phone', label: '(65) 99999-9999', href: 'tel:+5565999999999' },
+  { id: 'fone', icon: 'phone', label: '(65) 99359-6577', href: 'tel:+5565993596577' },
   {
     id: 'mail',
     icon: 'mail',

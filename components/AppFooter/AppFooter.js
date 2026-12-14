@@ -15,6 +15,7 @@ const LINKS = [
   { label: 'Como funciona', href: '/#como-funciona' },
   { label: 'Termos de uso', href: '/termos' },
   { label: 'Contato', href: 'mailto:contato@agropecasmt.com.br' },
+  { label: '(65) 99359-6577', href: 'tel:+5565993596577' },
 ];
 
 export default function AppFooter() {
