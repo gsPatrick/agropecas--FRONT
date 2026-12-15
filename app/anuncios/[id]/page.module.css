@@ -476,8 +476,8 @@
   gap: var(--space-3);
   padding: var(--space-4);
   border-radius: var(--radius-lg, 14px);
-  background: var(--color-forest-soft, #eaf3e6);
-  border: 1px solid var(--color-line, #cfe0c8);
+  background: var(--color-green-tint);
+  border: 1px solid var(--color-green-soft);
 }
 
 .donoTitulo {
