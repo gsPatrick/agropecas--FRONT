@@ -23,6 +23,30 @@ import { useRouter } from 'next/navigation';
 import { situacaoConexaoMp, iniciarConexaoMp, desconectarMp, CHAVE_ADIADO } from '@/lib/dados/conexao-mp';
 import styles from './page.module.css';
 
+function formatarData(valor) {
+  const data = new Date(valor);
+  return Number.isNaN(data.getTime())
+    ? ''
+    : data.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+}
+
+/** marca simples do Mercado Pago (círculo amarelo com as mãos em azul) */
+function LogoMercadoPago({ className }) {
+  return (
+    <svg className={className} viewBox="0 0 64 64" role="img" aria-label="Mercado Pago">
+      <ellipse cx="32" cy="32" rx="30" ry="22" fill="#FFE600" stroke="#2D3277" strokeWidth="2.5" />
+      <path
+        d="M14 31c4-5 9-7 14-6l5 2c2 1 2 3 0 4-2 1-4 0-6-1m-13 1 7 8c1 1 3 1 4 0l1-1m14-12 6-3c4-2 9 0 12 5m-11-3 3 4m-17 6 5 4c1 1 3 1 4-1l-2-3m-3-1 3 4c1 1 3 1 4-1"
+        fill="none"
+        stroke="#2D3277"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 const PASSOS = [
   'Você entra na sua conta do Mercado Pago (ou cria uma, é grátis).',
   'Autoriza a AgroPeças MT a criar cobranças em seu nome. Nunca vemos sua senha.',
@@ -105,51 +129,89 @@ export default function ReceberPage() {
       <div className={styles.pilha}>
         {!estado ? (
           <Esqueleto altura={180} />
-        ) : (
-          <PainelCartao
-            titulo={conectado ? 'Conta do Mercado Pago conectada' : 'Conectar o Mercado Pago'}
-            icone="store"
-            descricao={
-              conectado
-                ? 'Seus anúncios de peças já mostram o botão “Comprar agora”.'
-                : 'Sem a conexão, seus anúncios aceitam só contato por WhatsApp e chat.'
-            }
-          >
-            {conectado ? (
-              <div className={styles.status}>
+        ) : conectado ? (
+          <section className={styles.conta} aria-label="Conta do Mercado Pago conectada">
+            <div className={styles.contaTopo}>
+              <LogoMercadoPago className={styles.logo} />
+              <div className={styles.contaTitulo}>
                 <span className={styles.selo}>
                   <Icon name="check" size={14} /> Conectada
                 </span>
-                <Button variant="outline" onClick={desconectar} disabled={ocupado}>
-                  Desconectar
-                </Button>
+                <h2>Conta do Mercado Pago conectada</h2>
+                <p>Seus anúncios de peças já mostram o botão “Comprar agora”.</p>
               </div>
-            ) : (
-              <>
-                <ol className={styles.passos}>
-                  {PASSOS.map((passo) => (
-                    <li key={passo}>{passo}</li>
-                  ))}
-                </ol>
+            </div>
 
-                {estado.disponivel === false ? (
-                  <p className={styles.aviso}>
-                    A conexão com o Mercado Pago ainda não está disponível. Tente novamente mais tarde.
-                  </p>
-                ) : null}
-
-                <div className={styles.status}>
-                  <Button iconRight="arrow-right" onClick={conectar} disabled={ocupado || estado.disponivel === false}>
-                    {ocupado ? 'Abrindo o Mercado Pago…' : 'Conectar Mercado Pago'}
-                  </Button>
-                  {primeiro ? (
-                    <Button variant="ghost" onClick={adiar}>
-                      Fazer depois
-                    </Button>
-                  ) : null}
+            <dl className={styles.dados}>
+              {estado.conta?.nome ? (
+                <div>
+                  <dt>Titular</dt>
+                  <dd>{estado.conta.nome}</dd>
                 </div>
-              </>
-            )}
+              ) : null}
+              {estado.conta?.apelido ? (
+                <div>
+                  <dt>Usuário</dt>
+                  <dd>{estado.conta.apelido}</dd>
+                </div>
+              ) : null}
+              {estado.conta?.email ? (
+                <div>
+                  <dt>E-mail</dt>
+                  <dd>{estado.conta.email}</dd>
+                </div>
+              ) : null}
+              {estado.mpUserId ? (
+                <div>
+                  <dt>ID da conta</dt>
+                  <dd>{estado.mpUserId}</dd>
+                </div>
+              ) : null}
+              {estado.conectadaEm ? (
+                <div>
+                  <dt>Conectada em</dt>
+                  <dd>{formatarData(estado.conectadaEm)}</dd>
+                </div>
+              ) : null}
+            </dl>
+
+            <div className={styles.contaRodape}>
+              <span className={styles.nota}>
+                <Icon name="lock" size={14} /> Nunca vemos sua senha. Você pode desconectar quando quiser.
+              </span>
+              <Button variant="outline" onClick={desconectar} disabled={ocupado}>
+                Desconectar
+              </Button>
+            </div>
+          </section>
+        ) : (
+          <PainelCartao
+            titulo="Conectar o Mercado Pago"
+            icone="store"
+            descricao="Sem a conexão, seus anúncios aceitam só contato por WhatsApp e chat."
+          >
+            <ol className={styles.passos}>
+              {PASSOS.map((passo) => (
+                <li key={passo}>{passo}</li>
+              ))}
+            </ol>
+
+            {estado.disponivel === false ? (
+              <p className={styles.aviso}>
+                A conexão com o Mercado Pago ainda não está disponível. Tente novamente mais tarde.
+              </p>
+            ) : null}
+
+            <div className={styles.status}>
+              <Button iconRight="arrow-right" onClick={conectar} disabled={ocupado || estado.disponivel === false}>
+                {ocupado ? 'Abrindo o Mercado Pago…' : 'Conectar Mercado Pago'}
+              </Button>
+              {primeiro ? (
+                <Button variant="ghost" onClick={adiar}>
+                  Fazer depois
+                </Button>
+              ) : null}
+            </div>
           </PainelCartao>
         )}
 
