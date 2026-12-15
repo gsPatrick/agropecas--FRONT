@@ -213,8 +213,8 @@ export default function AnuncioPage({ params }) {
 
   /* o próprio anúncio não mostra o botão — a API também recusa, mas o dono
      vendo "Comprar" no que é dele só confunde */
-  const podeComprar =
-    Boolean(anuncio?.compravel) && Boolean(anuncio?.recebePeloSite) && usuario?.slug !== anuncio?.autorSlug;
+  const ehDono = Boolean(autenticado && usuario?.slug && usuario.slug === anuncio?.autorSlug);
+  const podeComprar = Boolean(anuncio?.compravel) && Boolean(anuncio?.recebePeloSite) && !ehDono;
 
   if (carregando || !anuncio) return <AnuncioEsqueleto />;
 
@@ -319,6 +319,30 @@ export default function AnuncioPage({ params }) {
                   {anuncio.preco || <span className={styles.priceAsk}>Consultar valor</span>}
                 </p>
 
+                {ehDono ? (
+                  <div className={styles.dono}>
+                    <p className={styles.donoTitulo}>
+                      <Icon name="check" size={16} /> Este é um anúncio seu
+                    </p>
+                    <p className={styles.buyNote}>
+                      É assim que os compradores veem a sua peça. O botão de compra e o contato
+                      aparecem só para quem não é o anunciante.
+                    </p>
+                    <Button
+                      as="a"
+                      href={`/painel/anuncios/${params.id}/editar`}
+                      size="lg"
+                      fullWidth
+                      iconLeft="edit"
+                    >
+                      Editar anúncio
+                    </Button>
+                    <Button as="a" href="/painel/anuncios" size="lg" fullWidth variant="outline">
+                      Ver meus anúncios
+                    </Button>
+                  </div>
+                ) : (
+                  <>
                 {podeComprar ? (
                   <div className={styles.buy}>
                     <Button size="lg" fullWidth iconLeft="check" onClick={comprar} disabled={comprando}>
@@ -384,6 +408,9 @@ export default function AnuncioPage({ params }) {
                   </>
                 )}
 
+                  </>
+                )}
+
                 <div className={styles.seller}>
                   <Link
                     href={`/perfil/${anuncio.autorSlug}`}
@@ -444,7 +471,7 @@ export default function AnuncioPage({ params }) {
         </div>
 
         {/* barra fixa no celular: o contato não pode depender de rolagem */}
-        {!semContatoDireto || podeComprar ? (
+        {!ehDono && (!semContatoDireto || podeComprar) ? (
           <div className={styles.mobileBar}>
             <span className={styles.mobilePrice}>{anuncio.preco || 'Consultar'}</span>
             <div className={styles.mobileActions}>
