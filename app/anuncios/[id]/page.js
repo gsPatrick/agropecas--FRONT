@@ -357,11 +357,14 @@ export default function AnuncioPage({ params }) {
                       </p>
                     ) : null}
                   </div>
-                ) : anuncio.esgotado ? (
-                  <p className={styles.buyNote}>Esta peça está sem estoque no momento.</p>
+                ) : anuncio.vendida ? (
+                  <div className={styles.vendida}>
+                    <Icon name="check" size={16} /> Peça vendida
+                    <span>Esta peça já foi vendida e não está mais disponível.</span>
+                  </div>
                 ) : null}
 
-                {semContatoDireto ? (
+                {anuncio.vendida ? null : semContatoDireto ? (
                   <p className={styles.channels}>
                     Este anunciante não disponibilizou WhatsApp nem chat no momento — tente ver
                     o perfil para outras formas de contato.
@@ -471,7 +474,7 @@ export default function AnuncioPage({ params }) {
         </div>
 
         {/* barra fixa no celular: o contato não pode depender de rolagem */}
-        {!ehDono && (!semContatoDireto || podeComprar) ? (
+        {!ehDono && !anuncio.vendida && (!semContatoDireto || podeComprar) ? (
           <div className={styles.mobileBar}>
             <span className={styles.mobilePrice}>{anuncio.preco || 'Consultar'}</span>
             <div className={styles.mobileActions}>

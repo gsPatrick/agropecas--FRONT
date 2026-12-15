@@ -168,3 +168,24 @@
     transform: none;
   }
 }
+
+/* peça vendida: continua na vitrine, mas fica claro que não está mais disponível */
+.vendida .photo,
+.vendida .placeholder {
+  filter: grayscale(0.85);
+  opacity: 0.7;
+}
+
+.selo {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-ink);
+  color: var(--color-white);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}

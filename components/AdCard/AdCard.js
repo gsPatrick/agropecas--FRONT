@@ -12,7 +12,7 @@ import styles from './AdCard.module.css';
  */
 export default function AdCard({ ad }) {
   return (
-    <article className={styles.root}>
+    <article className={`${styles.root} ${ad.vendida ? styles.vendida : ''}`}>
       <Link href={`/anuncios/${ad.id}`} className={styles.media} aria-label={ad.titulo}>
         {ad.foto ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -27,7 +27,11 @@ export default function AdCard({ ad }) {
           {ad.tipo === 'servico' ? 'Serviço' : 'Peça'}
         </Badge>
 
-        {ad.condicao ? <span className={styles.condition}>{ad.condicao}</span> : null}
+        {ad.vendida ? (
+          <span className={styles.selo}>Vendida</span>
+        ) : ad.condicao ? (
+          <span className={styles.condition}>{ad.condicao}</span>
+        ) : null}
       </Link>
 
       <div className={styles.body}>

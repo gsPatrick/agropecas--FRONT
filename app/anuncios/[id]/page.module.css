@@ -490,3 +490,22 @@
   font-weight: 700;
   color: var(--color-forest);
 }
+
+.vendida {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg, 14px);
+  background: var(--color-bone);
+  border: 1px solid var(--color-line);
+  font-weight: 700;
+  color: var(--color-ink);
+  text-align: center;
+}
+
+.vendida span {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-ink-3);
+}
