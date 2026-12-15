@@ -455,7 +455,7 @@
 }
 
 .balao {
-  max-width: min(78%, 460px);
+  max-width: min(78%, 520px);
   padding: 10px var(--space-3);
   border-radius: var(--radius-lg);
 }
@@ -501,7 +501,7 @@
 /* ── responder ────────────────────────────────────────── */
 .responder {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: var(--space-2);
 
   padding: var(--space-3) var(--space-4);
@@ -511,6 +511,21 @@
 .responder > div {
   flex: 1;
   min-width: 0;
+}
+
+/* campo de uma linha, do tamanho do botão; cresce se a pessoa escrever mais */
+.responder textarea {
+  min-height: 48px;
+  max-height: 160px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  resize: none;
+  field-sizing: content;
+}
+
+.responder .enviar {
+  align-self: stretch;
+  min-height: 48px;
 }
 
 .enviar {
@@ -685,4 +700,64 @@
   .enviar {
     padding: 11px;
   }
+}
+
+/* ── mensagem automática (pagamento, pedido…) ─────────── */
+.sistemaLinha {
+  display: flex;
+  justify-content: center;
+}
+
+.sistema {
+  display: flex;
+  gap: var(--space-3);
+  width: min(100%, 520px);
+  padding: var(--space-4);
+  background: var(--color-green-tint);
+  border: 1px dashed var(--color-forest);
+  border-radius: var(--radius-lg);
+}
+
+.sistemaIcone {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background: var(--color-forest);
+  color: var(--color-white);
+}
+
+.sistemaCorpo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sistemaCorpo p {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  color: var(--color-ink);
+}
+
+.sistemaSelo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-forest);
+}
+
+.sistemaHora {
+  font-family: var(--font-body);
+  font-size: 10px;
+  color: var(--color-ink-3);
 }

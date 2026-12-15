@@ -367,17 +367,32 @@ export default function MensagensPage() {
               </Link>
 
               <div className={styles.fio}>
-                {aberta.mensagens.map((mensagem) => (
-                  <div
-                    key={mensagem.id}
-                    className={`${styles.balao} ${
-                      mensagem.de === 'eu' ? styles.meu : styles.dela
-                    }`}
-                  >
-                    <p>{mensagem.texto}</p>
-                    <span className={styles.hora}>{mensagem.hora}</span>
-                  </div>
-                ))}
+                {aberta.mensagens.map((mensagem) =>
+                  mensagem.sistema ? (
+                    <div key={mensagem.id} className={styles.sistemaLinha}>
+                      <div className={styles.sistema}>
+                        <span className={styles.sistemaIcone} aria-hidden="true">
+                          <Icon name="check" size={16} />
+                        </span>
+                        <div className={styles.sistemaCorpo}>
+                          <span className={styles.sistemaSelo}>
+                            <Icon name="lock" size={12} /> Mensagem automática
+                          </span>
+                          <p>{mensagem.texto}</p>
+                          <span className={styles.sistemaHora}>{mensagem.hora}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      key={mensagem.id}
+                      className={`${styles.balao} ${mensagem.de === 'eu' ? styles.meu : styles.dela}`}
+                    >
+                      <p>{mensagem.texto}</p>
+                      <span className={styles.hora}>{mensagem.hora}</span>
+                    </div>
+                  )
+                )}
               </div>
 
               <form className={styles.responder} onSubmit={enviar}>
