@@ -20,7 +20,7 @@ export default function ComprasPage() {
       <PainelTopo
         perfil={perfil}
         titulo="Minhas compras"
-        descricao="O pagamento fica guardado pela AgroPeças até você confirmar que a peça chegou."
+        descricao="Acompanhe seus pedidos e combine a entrega com o vendedor."
       />
       <MinhasCompras />
     </>

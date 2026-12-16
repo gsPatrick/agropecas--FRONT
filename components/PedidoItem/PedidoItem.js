@@ -85,16 +85,14 @@ export default function PedidoItem({ pedido, lado = 'comprador', ocupado = false
         {lado === 'comprador' && pedido.status === 'pago' ? (
           <p className={styles.dica}>
             <Icon name="clock" size={13} />
-            Combine a entrega pelo chat. Se não confirmar nem abrir disputa, o valor é liberado ao
-            vendedor em {dataCurta(pedido.liberacaoAutomaticaEm)}.
+            Combine a entrega pelo chat e confirme o recebimento quando a peça chegar.
           </p>
         ) : null}
 
         {lado === 'vendedor' && pedido.status === 'pago' ? (
           <p className={styles.dica}>
             <Icon name="clock" size={13} />
-            Valor em custódia até o comprador confirmar o recebimento (ou até{' '}
-            {dataCurta(pedido.liberacaoAutomaticaEm)}).
+            Pagamento recebido pelo Mercado Pago. Combine a entrega com o comprador pelo chat.
           </p>
         ) : null}
 

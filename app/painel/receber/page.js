@@ -61,10 +61,12 @@ export default function ReceberPage() {
   const [estado, setEstado] = useState(null);
   const [ocupado, setOcupado] = useState(false);
   const [primeiro, setPrimeiro] = useState(false);
+  const [obrigatorio, setObrigatorio] = useState(false);
 
   useEffect(() => {
     const parametros = new URLSearchParams(window.location.search);
     setPrimeiro(parametros.get('primeiro') === '1');
+    setObrigatorio(parametros.get('obrigatorio') === '1');
 
     const resultado = parametros.get('mp');
     if (resultado === 'ok') aviso.sucesso('Conta do Mercado Pago conectada!');
@@ -122,7 +124,7 @@ export default function ReceberPage() {
     <>
       <PainelTopo
         perfil={perfil}
-        titulo={primeiro ? 'Bem-vindo! Falta um passo' : 'Receber pagamentos'}
+        titulo={obrigatorio ? 'Conecte para anunciar' : primeiro ? 'Bem-vindo! Falta um passo' : 'Receber pagamentos'}
         descricao="Conecte sua conta do Mercado Pago para vender pelo site. O dinheiro cai direto na sua conta, na hora."
       />
 
@@ -188,7 +190,7 @@ export default function ReceberPage() {
           <PainelCartao
             titulo="Conectar o Mercado Pago"
             icone="store"
-            descricao="Sem a conexão, seus anúncios aceitam só contato por WhatsApp e chat."
+            descricao="Para publicar anúncios, conecte sua conta do Mercado Pago. É por ela que você recebe as vendas."
           >
             <ol className={styles.passos}>
               {PASSOS.map((passo) => (

@@ -96,6 +96,23 @@ export default function PainelShell({ children }) {
      para não prender a pessoa num laço de redirecionamento */
   const checouConexao = useRef(false);
 
+  /* anunciar é a exceção: ali a conexão é obrigatória, sem "Fazer depois" */
+  useEffect(() => {
+    if (carregando || !autenticado || tipoPerfil === 'cliente' || caminho !== ROTA_NOVO_ANUNCIO) return undefined;
+
+    const controle = new AbortController();
+    situacaoConexaoMp({ sinal: controle.signal })
+      .then((situacao) => {
+        if (!situacao?.conectado && situacao?.disponivel !== false) {
+          router.replace(`/painel/receber?obrigatorio=1&voltar=${encodeURIComponent(caminho)}`);
+        }
+      })
+      .catch(() => {
+        /* sem resposta da API o formulário abre; a API recusa ao salvar */
+      });
+    return () => controle.abort();
+  }, [carregando, autenticado, tipoPerfil, caminho, router]);
+
   useEffect(() => {
     if (carregando || !autenticado || tipoPerfil === 'cliente' || checouConexao.current) return;
     checouConexao.current = true;
@@ -105,7 +122,7 @@ export default function PainelShell({ children }) {
     } catch {
       /* sessionStorage bloqueado: segue sem o adiamento */
     }
-    if (caminho.startsWith('/painel/receber')) return;
+    if (caminho.startsWith('/painel/receber') || caminho === ROTA_NOVO_ANUNCIO) return;
 
     situacaoConexaoMp()
       .then((situacao) => {

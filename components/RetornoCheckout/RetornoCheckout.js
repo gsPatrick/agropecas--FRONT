@@ -43,7 +43,7 @@ const TEXTOS = {
     icone: 'check',
     titulo: 'Pagamento aprovado!',
     texto:
-      'O valor fica guardado pela AgroPeças até você receber a peça. Combine a entrega ou retirada com o vendedor pelo chat e, quando a peça chegar, confirme o recebimento em "Minhas compras".',
+      'O pagamento foi para o vendedor pelo Mercado Pago. Combine a entrega ou retirada com ele pelo chat e, quando a peça chegar, confirme o recebimento em "Minhas compras".',
   },
   pendente: {
     icone: 'clock',

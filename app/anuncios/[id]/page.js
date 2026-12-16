@@ -296,11 +296,10 @@ export default function AnuncioPage({ params }) {
 
               <aside className={styles.warning}>
                 <Icon name="gear" size={18} />
-                {anuncio.compravel ? (
+                {anuncio.compravel && anuncio.recebePeloSite ? (
                   <p>
-                    Comprando pela plataforma, o pagamento fica guardado pela AgroPeças MT e
-                    só é repassado ao vendedor depois que você confirmar o recebimento da
-                    peça. Frete e retirada são combinados direto com o vendedor.
+                    O pagamento é feito pelo Mercado Pago e vai direto para o vendedor. Frete e
+                    retirada são combinados com ele.
                   </p>
                 ) : (
                   <p>
