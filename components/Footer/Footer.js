@@ -29,7 +29,7 @@ const CONTACT = [
     label: 'contato@agropecasmt.com.br',
     href: 'mailto:contato@agropecasmt.com.br',
   },
-  { id: 'local', icon: 'pin', label: 'Tangará da Serra · MT' },
+  { id: 'local', icon: 'pin', label: 'MT' },
 ];
 
 export default function Footer({ onLogin, onRegister }) {
